@@ -1,0 +1,18 @@
+flowchart TD
+    U[Пользователь / API] --> A[Authentication / ACL]
+    A --> M[(Metadata DB<br/>PostgreSQL / реплика)]
+    M --> R[Routing / Cache Manager]
+    R -->|cache hit| SSD[(Local SSD Cache<br/>hot tier)]
+    R -->|cache miss| S3[(S3 Object Storage<br/>warm tier)]
+    SSD -->|miss -> fetch| S3
+    S3 --> C[Cold Tier / Archive]
+    M --> B[Backup + WAL shipping]
+    S3 --> B
+    B --> DR[(DR site / replica)]
+    R --> MET[Metrics / Audit Log]
+    M --> MET
+    S3 --> MET
+    U -->|write| R
+    R -->|new version| S3
+    R -->|update metadata| M
+    R -->|invalidate| SSD
